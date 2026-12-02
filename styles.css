@@ -130,7 +130,7 @@ section{padding:88px 0}
 .step b{display:block;font-size:16px}
 .step span{display:block;font-size:14px;color:var(--soft);margin-top:4px}
 .about{margin-top:44px;display:flex;gap:18px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px}
-.about .av{width:76px;height:76px;border-radius:50%;flex:none;background:linear-gradient(135deg,#E9DED5,#D9CABF);display:grid;place-items:center;font-size:11px;color:#8F8279}
+.about .av{width:88px;height:88px;border-radius:50%;flex:none;object-fit:cover;border:3px solid var(--paper);box-shadow:0 0 0 1px var(--line),0 10px 24px -14px rgba(19,33,61,.5)}
 .about p{font-size:15px;color:var(--soft)}
 .about b{color:var(--ink)}
 form{background:var(--navy);color:#fff;border-radius:22px;padding:30px}
@@ -266,3 +266,4 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @keyframes nudge{0%,100%{transform:none}30%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
 @keyframes flag{0%{background:transparent}35%{background:#F7D4CE}100%{background:#FBEDEA}}
 @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (max-width:600px){.about{flex-direction:column;align-items:flex-start;gap:14px;padding:20px}}
