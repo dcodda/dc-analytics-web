@@ -118,7 +118,7 @@ function numAR(v) {
   var n = parseFloat(v);
   return isFinite(n) ? n : 0;
 }
-function pesos(n) { return "$ " + Math.round(n).toLocaleString("es-AR"); }
+function pesos(n) { var r = Math.round(n); return (r < 0 ? "−$ " : "$ ") + Math.abs(r).toLocaleString("es-AR"); }
 function pct(n) { return (Math.round(n * 10) / 10).toLocaleString("es-AR") + "%"; }
 
 /* ============ Calculadora: precio atrasado ============ */
