@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#13213D">
+<title>Ingresar a la demo · DC Analytics</title>
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 "DM Sans",system-ui,"Segoe UI",sans-serif;color:#1E2533;background:#13213D;min-height:100vh;display:grid;place-items:center;padding:20px}
+form{background:#fff;border-radius:14px;padding:30px 26px;width:100%;max-width:370px;display:grid;gap:16px}
+.m{display:flex;align-items:center;gap:10px;font-weight:600}
+.m img{width:38px}
+h1{font-size:25px;line-height:1.2}
+label{display:grid;gap:5px;font-size:14px;color:#66615F}
+input,button{font:inherit;border-radius:8px;padding:12px}
+input{border:1px solid #CFC4BA;font-size:16px;color:#1E2533;width:100%}
+button{background:#13213D;border:0;color:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #B98A3E;outline-offset:2px}
+#e{color:#B23B2E;font-size:15px}
+#e:empty{display:none}
+p a{color:#13213D}
+p{font-size:14px;color:#66615F}
+</style>
+</head>
+<body>
+<form id="f">
+  <div class="m"><img src="/assets/favicon.svg" alt="">DC Analytics</div>
+  <h1>Ingresá para ver tu demo</h1>
+  <label>Usuario<input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label>Contraseña<input name="p" type="password" autocomplete="current-password" required></label>
+  <div id="e" role="alert"></div>
+  <button>Ingresar</button>
+  <p>¿No tenés acceso? <a href="https://wa.me/5493704325018">Escribile a Daniel</a></p>
+</form>
+<script>
+/* Cada demo está cifrada (AES-GCM) con la contraseña de su cliente: sin ella no se puede leer. */
+(function () {
+  var f = document.getElementById("f"), e = document.getElementById("e"), b = f.querySelector("button"), T = new TextEncoder(), SES = "dc-demo-sesion";
+  var bytes = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+  var limpio = function (s) { return s.trim().toLowerCase(); };
+  async function archivo(u) {
+    var h = new Uint8Array(await crypto.subtle.digest("SHA-256", T.encode("dc-demo:" + u)));
+    var id = Array.from(h.slice(0, 8), function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    var r = await fetch("/demo/c/" + id + ".json", { cache: "no-cache" });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error("red");
+    return r.json();
+  }
+  async function abrir(d, clave) {
+    var k = await crypto.subtle.importKey("raw", clave, "AES-GCM", false, ["decrypt"]);
+    var t = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(d.iv) }, k, bytes(d.datos));
+    return JSON.parse(new TextDecoder().decode(t));
+  }
+  function mostrar(u, x) {
+    window.DEMO = { u: u, local: x.local, salir: function () { try { sessionStorage.removeItem(SES); } catch (z) {} location.reload(); } };
+    document.open(); document.write(x.html); document.close();
+  }
+  f.addEventListener("submit", async function (ev) {
+    ev.preventDefault(); e.textContent = ""; b.disabled = true; b.textContent = "Ingresando…";
+    try {
+      var u = limpio(f.u.value), d = await archivo(u), x = null, clave;
+      if (d) {
+        var base = await crypto.subtle.importKey("raw", T.encode(limpio(f.p.value)), "PBKDF2", false, ["deriveBits"]);
+        clave = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: bytes(d.sal), iterations: d.vueltas }, base, 256));
+        try { x = await abrir(d, clave); } catch (z) {}
+      }
+      if (x) {
+        try { sessionStorage.setItem(SES, JSON.stringify({ u: u, k: btoa(String.fromCharCode.apply(null, clave)) })); } catch (z) {}
+        return mostrar(u, x);
+      }
+      e.textContent = "El usuario o la contraseña no coinciden. Revisalos y probá de nuevo.";
+    } catch (z) { e.textContent = "No se pudo conectar. Revisá tu internet y probá de nuevo."; }
+    b.disabled = false; b.textContent = "Ingresar";
+  });
+  // Si recarga la página en la misma pestaña, no vuelve a pedir la clave
+  (async function () {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(SES));
+      if (s) mostrar(s.u, await abrir(await archivo(s.u), bytes(s.k)));
+    } catch (z) {}
+  })();
+})();
+</script>
+</body>
+</html>
